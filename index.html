@@ -171,4 +171,237 @@
     let state = JSON.parse(localStorage.getItem('finCmdShared_v1')) || structuredClone(DEFAULT_STATE);
     let currentTab = 'all';
 
-    function setSyncBadge(text, isWarn = false) {
+    function setSyncBadge(text, isWarn = false) {const el = document.getElementById('syncStatus');
+el.textContent = text;
+el.className = isWarn ? 'sync-badge warn' : 'sync-badge';
+}
+async function saveState() {
+state.updatedAt = Date.now();
+localStorage.setItem('finCmdShared_v1', JSON.stringify(state));
+try {
+setSyncBadge('Syncing...', true);
+const res = await fetch(DB_ENDPOINT, {
+method: 'PUT',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(state)
+});
+if (!res.ok) throw new Error('DB not enabled yet');
+setSyncBadge('Live Cloud Synced');
+} catch {
+setSyncBadge('Enable Realtime DB in Firebase Console', true);
+}
+}
+async function pullFromCloud(forceNotify = false) {
+try {
+const res = await fetch(DB_ENDPOINT);
+if (!res.ok) throw new Error('DB not enabled yet');
+const remote = await res.json();
+if (remote && remote.updatedAt && remote.updatedAt > (state.updatedAt || 0)) {
+state = remote;
+localStorage.setItem('finCmdShared_v1', JSON.stringify(state));
+renderAll();
+} else if (!remote && state.updatedAt === 0) {
+await saveState();
+}
+setSyncBadge('Live Cloud Synced');
+if (forceNotify) alert('Synced with latest shared changes!');
+} catch {
+setSyncBadge('Enable Realtime DB in Firebase Console', true);
+}
+}
+function unlockApp() {
+const entered = document.getElementById('pinInput').value.trim();
+if (entered === SHARED_PIN) {
+sessionStorage.setItem('unlocked_cmd', '1');
+document.getElementById('lockScreen').style.display = 'none';
+document.getElementById('appContent').style.display = 'block';
+renderAll();
+pullFromCloud();
+setInterval(() => pullFromCloud(false), 5000);
+} else {
+document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+}
+}
+function fmt(num) {
+return '$' + Number(num || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function updateKPIs() {
+const p1Debt = state.items.filter(i => i.priority === 'Phase 1').reduce((s, i) => s + i.balance, 0);
+const totDebt = state.items.reduce((s, i) => s + i.balance, 0);
+const activeMonthly = state.items.filter(i => i.priority === 'Bill' || i.balance > 0).reduce((s, i) => s + i.monthly, 0);
+const paidMonthly = state.items.filter(i => i.paid && (i.priority === 'Bill' || i.balance > 0)).reduce((s, i) => s + i.monthly, 0);
+const totWealth = state.goals.filter(g => g.id !== 'taxbuf').reduce((s, g) => s + g.current, 0);
+document.getElementById('kpiPriorityDebt').textContent = fmt(p1Debt);
+document.getElementById('kpiTotalDebt').textContent = fmt(totDebt);
+document.getElementById('kpiMonthlyBills').textContent = fmt(activeMonthly);
+document.getElementById('kpiBillsPaidStatus').textContent = ${fmt(paidMonthly)} checked off this month;
+document.getElementById('kpiTotalWealth').textContent = fmt(totWealth);
+}
+function renderGoals() {
+const container = document.getElementById('goalsContainer');
+container.innerHTML = state.goals.map((g, idx) => {
+const pct = Math.min(100, (g.current / g.target) * 100);
+return <div class="goal-card"> <div class="goal-header"> <span class="goal-name">${g.name}</span> <span class="goal-pct" style="color:${g.color}">${pct.toFixed(1)}%</span> </div> <div style="font-size:1.25rem; font-weight:800;"> ${fmt(g.current)} <span style="font-size:0.85rem; color:var(--muted); font-weight:500;">/ ${fmt(g.target)}</span> </div> <div class="progress-bar"> <div class="progress-fill" style="width:${pct}%; background:${g.color};"></div> </div> <div class="goal-controls"> <input type="number" id="goalAdd_${idx}" placeholder="Add $ amount..." step="10" /> <button class="primary" onclick="addGoalAmount(${idx})">+ Add</button> </div> </div>;
+}).join('');
+}
+function addGoalAmount(idx) {
+const input = document.getElementById(goalAdd_${idx});
+const val = parseFloat(input.value);
+if (!isNaN(val) && val !== 0) {
+state.goals[idx].current = Math.max(0, Number((state.goals[idx].current + val).toFixed(2)));
+input.value = '';
+saveState();
+renderGoals();
+updateKPIs();
+}
+}
+let currentWeeklyGoalAllocations = { mustang: 0, spacex: 0, reserve: 0, taxbuf: 0 };
+function onRouterChange() {
+state.ppgNet = parseFloat(document.getElementById('ppgNetInput').value) || 0;
+state.job2Net = parseFloat(document.getElementById('job2NetInput').value) || 0;
+state.phase = document.getElementById('phaseSelect').value;
+renderRouter();
+saveState();
+}
+function renderRouter() {
+document.getElementById('ppgNetInput').value = state.ppgNet;
+document.getElementById('job2NetInput').value = state.job2Net;
+document.getElementById('phaseSelect').value = state.phase;
+const totalNet = state.ppgNet + state.job2Net;
+document.getElementById('combinedWeeklyDisplay').value = fmt(totalNet);
+const taxBuffer = state.job2Net > 0 ? 65.00 : 0.00;
+const foodPocket = 95.00;
+const billsWeekly = state.phase === 'phase3' ? 293.00 : 491.00;
+const remaining = Math.max(0, totalNet - taxBuffer - foodPocket - billsWeekly);
+let splits = [];
+currentWeeklyGoalAllocations = { mustang: 0, spacex: 0, reserve: 0, taxbuf: taxBuffer };
+if (state.phase === 'phase1') {
+splits = [
+{ title: '1. Bills & Auto-Pay Checking', desc: 'Covers all monthly bills & debt minimums', amt: billsWeekly, cls: '' },
+{ title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
+{ title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
+{ title: '4. Priority Debt Snowball Attack', desc: 'Mari -> Boothang CapOne -> Sams -> BofA -> Sister -> CapOne 3000 -> Self', amt: remaining, cls: 'green-border' }
+];
+} else if (state.phase === 'phase2') {
+const carDebt = remaining * 0.70;
+const reserve = remaining * 0.30;
+currentWeeklyGoalAllocations.reserve = reserve;
+splits = [
+{ title: '1. Bills & Auto-Pay Checking', desc: 'Reduced after Phase 1 cards paid off', amt: billsWeekly, cls: '' },
+{ title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
+{ title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
+{ title: '4. Car Loan ($6,716) + Deferred Payoff', desc: 'Pair with ~$4,800 tax refund', amt: carDebt, cls: 'green-border' },
+{ title: '5. Emergency & House Tax Vault', desc: 'Builds $5,000 starter buffer', amt: reserve, cls: 'purple-border' }
+];
+} else {
+const mustang = remaining * 0.52;
+const spacex = remaining * 0.36;
+const reserve = remaining * 0.12;
+currentWeeklyGoalAllocations.mustang = mustang;
+currentWeeklyGoalAllocations.spacex = spacex;
+currentWeeklyGoalAllocations.reserve = reserve;
+splits = [
+{ title: '1. Bills & Auto-Pay Checking', desc: '100% debt-free baseline ($1,682/mo total)', amt: billsWeekly, cls: '' },
+{ title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
+{ title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
+{ title: '4. 1965 Mustang Build Vault (HYSA)', desc: 'On track for $40,000 cash goal', amt: mustang, cls: '' },
+{ title: '5. SpaceX (SPCX) & Index Brokerage', desc: 'Weekly automated DCA investment', amt: spacex, cls: 'purple-border' },
+{ title: '6. Emergency & House Tax Reserve', desc: 'Builds toward $15,000+ cash cushion', amt: reserve, cls: 'green-border' }
+];
+}
+document.getElementById('routerSplits').innerHTML = splits.map(s => <div class="split-row ${s.cls}"> <div> <div class="split-title">${s.title}</div> <div class="split-desc">${s.desc}</div> </div> <div class="split-amt">${fmt(s.amt)}</div> </div>).join('');
+}
+function applyRouterToGoals() {
+state.goals.forEach(g => {
+if (currentWeeklyGoalAllocations[g.id]) {
+g.current = Number((g.current + currentWeeklyGoalAllocations[g.id]).toFixed(2));
+}
+});
+saveState();
+renderGoals();
+updateKPIs();
+alert('Wednesday goal contributions added & synced!');
+}
+function setTab(tab, el) {
+currentTab = tab;
+document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+el.classList.add('active');
+renderTable();
+}
+function renderTable() {
+const tbody = document.getElementById('itemsTableBody');
+let filtered = state.items;
+if (currentTab === 'debts') filtered = state.items.filter(i => i.balance > 0 || i.priority !== 'Bill');
+else if (['w1', 'w2', 'w3', 'w4'].includes(currentTab)) filtered = state.items.filter(i => i.win === currentTab);
+const sumMonthly = filtered.reduce((s, i) => s + (i.priority === 'Bill' || i.balance > 0 ? i.monthly : 0), 0);
+const sumBal = filtered.reduce((s, i) => s + i.balance, 0);
+document.getElementById('filteredTotalLabel').textContent = Monthly: ${fmt(sumMonthly)} | Bal: ${fmt(sumBal)};
+tbody.innerHTML = filtered.map(item => {
+let badgeCls = 'badge-paid';
+let label = item.priority;
+if (item.balance === 0 && item.priority !== 'Bill') label = 'PAID OFF';
+else if (item.priority === 'Phase 1') badgeCls = 'badge-now';
+else if (item.priority === 'Phase 2') badgeCls = 'badge-phase2';
+else if (item.priority === 'Can Wait') badgeCls = 'badge-wait';
+else badgeCls = '';
+return `
+<input type="checkbox" \({item.paid ? 'checked' : ''} onchange="togglePaid(\){item.id})" />
+${item.name}Day ${item.day}${fmt(item.monthly)}${item.balance > 0 ? fmt(item.balance) : '—'}{badgeCls ? `<span class="badge {badgeCls}">${label}` : 'Bill'}{item.balance > 0 ? `<button class="pay-btn" onclick="logDebtPayment({item.id})">Pay $` : ''}`;
+}).join('');
+}
+function togglePaid(id) {
+const item = state.items.find(i => i.id === id);
+if (item) {
+item.paid = !item.paid;
+saveState();
+renderTable();
+updateKPIs();
+}
+}
+function logDebtPayment(id) {
+const item = state.items.find(i => i.id === id);
+if (!item) return;
+const amtStr = prompt(Enter payment amount toward ${item.name} (Current balance: ${fmt(item.balance)}):, item.balance.toFixed(2));
+const amt = parseFloat(amtStr);
+if (!isNaN(amt) && amt > 0) {
+item.balance = Math.max(0, Number((item.balance - amt).toFixed(2)));
+if (item.balance === 0) item.paid = true;
+saveState();
+renderTable();
+updateKPIs();
+}
+}
+function resetMonthlyChecks() {
+state.items.forEach(i => { if (i.priority === 'Bill' || i.balance > 0) i.paid = false; });
+saveState();
+renderTable();
+updateKPIs();
+}
+function exportData() {
+const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = shared-command-center-${new Date().toISOString().slice(0,10)}.json;
+a.click();
+}
+function resetAllData() {
+if (confirm('Reset all balances, paid checkmarks, and goal progress back to your starting numbers for everyone?')) {
+state = structuredClone(DEFAULT_STATE);
+saveState();
+renderAll();
+}
+}
+function renderAll() {
+renderGoals();
+renderRouter();
+renderTable();
+updateKPIs();
+}
+if (sessionStorage.getItem('unlocked_cmd') === '1') {
+document.getElementById('lockScreen').style.display = 'none';
+document.getElementById('appContent').style.display = 'block';
+renderAll();
+pullFromCloud();
+setInterval(() => pullFromCloud(false), 5000);
+}
+
