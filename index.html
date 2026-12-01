@@ -1,4 +1,4 @@
-          <!DOCTYPE html>
+   <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -31,16 +31,17 @@ button.danger{color:var(--red);border-color:rgba(239,68,68,0.4)}
 .green{color:var(--green)}
 .blue{color:var(--blue)}
 .amber{color:var(--amber)}
-.section-title{font-size:1.05rem;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
-.goals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:24px}
-.goal-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.goal-header{display:flex;justify-content:space-between;align-items:baseline}
-.goal-name{font-weight:700;font-size:1rem}
-.goal-pct{font-weight:700;font-size:0.9rem}
-.progress-bar{width:100%;height:12px;background:var(--panel-alt);border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+.section-title{font-size:1.05rem;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.goals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:14px;margin-bottom:24px}
+.goal-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:15px;display:flex;flex-direction:column;gap:8px}
+.goal-header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.goal-name{font-weight:700;font-size:0.96rem}
+.goal-pct{font-weight:700;font-size:0.86rem}
+.progress-bar{width:100%;height:11px;background:var(--panel-alt);border-radius:999px;overflow:hidden;border:1px solid var(--border)}
 .progress-fill{height:100%;border-radius:999px;transition:width 0.3s ease}
 .goal-controls{display:flex;gap:6px;margin-top:4px}
-.goal-controls input{width:100%;background:var(--panel-alt);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:0.88rem}
+.goal-controls input{width:100%;background:var(--panel-alt);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:0.86rem}
+.slider-meta{display:flex;justify-content:space-between;font-size:0.78rem;color:var(--muted)}
 .main-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:18px;margin-bottom:24px}
 @media(max-width:900px){.main-grid{grid-template-columns:1fr}}
 .router-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
@@ -69,7 +70,7 @@ th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-size:0.
 input[type="checkbox"]{width:17px;height:17px;accent-color:var(--green);cursor:pointer}
 </style>
 </head>
-<body>
+          <body>
 <div id="lockScreen">
   <div class="lock-box">
     <h2>Private Command Center</h2>
@@ -106,12 +107,17 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--green);cursor:p
     <div class="card">
       <div class="kpi-label">Total Debt Remaining (All)</div>
       <div class="kpi-value amber" id="kpiTotalDebt">$17,962.58</div>
-      <div class="kpi-sub">Includes Car ($6,716), Adrian &amp; Leasing</div>
     </div>
     <div class="card">
       <div class="kpi-label">Monthly Bills &amp; Food</div>
       <div class="kpi-value blue" id="kpiMonthlyBills">$2,538.25</div>
-      <div class="kpi-sub" id="kpiBillsPaidStatus">$0.00 checked off this month</div>
+      <div class="progress-bar" style="margin:6px 0;">
+        <div class="progress-fill" id="billsProgressFill" style="width:0%;background:var(--blue);"></div>
+      </div>
+      <div class="slider-meta">
+        <span id="kpiBillsPaidAmt" style="color:var(--green);font-weight:700;">Paid: $0.00</span>
+        <span id="kpiBillsLeftAmt" style="color:var(--amber);font-weight:700;">Left: $2,538.25</span>
+      </div>
     </div>
     <div class="card">
       <div class="kpi-label">Total Wealth Built (Goals)</div>
@@ -119,6 +125,18 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--green);cursor:p
       <div class="kpi-sub">Mustang + SpaceX + Emergency Reserve</div>
     </div>
   </div>
+
+  <div class="section-title">
+    <span>Phase Repayment Sliders</span>
+    <span class="subtitle">Overall progress by payoff phase</span>
+  </div>
+  <div class="goals-grid" id="phaseSlidersContainer"></div>
+
+  <div class="section-title">
+    <span>Individual Repayment Sliders (Cards, Car, Sister, Mari, Adrian &amp; Leasing)</span>
+    <span class="subtitle">Track every account &amp; personal payoff</span>
+  </div>
+  <div class="goals-grid" id="debtSlidersContainer"></div>
 
   <div class="section-title">
     <span>2026–2028 Wealth &amp; Build Goal Trackers</span>
@@ -163,7 +181,7 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--green);cursor:p
     <div class="card">
       <div class="section-title">
         <span>Bills &amp; Debt Snowball Tracker</span>
-<span class="subtitle" id="filteredTotalLabel"></span>
+        <span class="subtitle" id="filteredTotalLabel"></span>
       </div>
       <div class="tabs">
         <div class="tab active" onclick="setTab('all', this)">All Items (33)</div>
@@ -192,11 +210,15 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--green);cursor:p
     </div>
   </div>
 </div>
-
-<script>
+                    <script>
 const SHARED_PIN = "2026";
 const FIREBASE_URL = "https://bills-financial-database-default-rtdb.firebaseio.com";
 const DB_ENDPOINT = `${FIREBASE_URL}/shared_budget_${SHARED_PIN}.json`;
+
+const INITIAL_BALANCES = {
+  9: 6715.93, 14: 1100.00, 15: 404.90, 16: 707.64, 18: 2677.12,
+  22: 1100.00, 27: 579.04, 29: 1787.95, 31: 170.00, 32: 1420.00, 33: 1300.00
+};
 
 const DEFAULT_STATE = {
   updatedAt: 0,
@@ -210,44 +232,53 @@ const DEFAULT_STATE = {
     { id: 'taxbuf', name: '2-Job Federal Tax Buffer', current: 0, target: 3500, color: '#f59e0b' }
   ],
   items: [
-    { id: 1, name: 'Netflix', day: 2, win: 'w1', monthly: 21.64, balance: 0, priority: 'Bill', paid: false },
-    { id: 2, name: 'Insurance boothang', day: 3, win: 'w1', monthly: 141.45, balance: 0, priority: 'Bill', paid: false },
-    { id: 3, name: 'iCloud', day: 5, win: 'w1', monthly: 9.99, balance: 0, priority: 'Bill', paid: false },
-    { id: 4, name: 'Light', day: 8, win: 'w1', monthly: 189.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 5, name: 'Rent', day: 9, win: 'w2', monthly: 165.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 6, name: 'Texas health', day: 10, win: 'w2', monthly: 25.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 7, name: 'YouTube', day: 11, win: 'w2', monthly: 16.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 8, name: 'Phone bill', day: 14, win: 'w2', monthly: 40.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 9, name: 'Car payment', day: 15, win: 'w2', monthly: 349.66, balance: 6715.93, priority: 'Phase 2', paid: false },
-    { id: 10, name: 'Car insurance', day: 15, win: 'w2', monthly: 40.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 11, name: 'Car warranty', day: 16, win: 'w3', monthly: 207.63, balance: 0, priority: 'Bill', paid: false },
-    { id: 12, name: 'Crunchyroll', day: 16, win: 'w3', monthly: 8.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 13, name: 'Apple care', day: 17, win: 'w3', monthly: 10.81, balance: 0, priority: 'Bill', paid: false },
-    { id: 14, name: 'Progressive Leasing (mine)', day: 18, win: 'w3', monthly: 0.00, balance: 1100.00, priority: 'Can Wait', paid: false },
-    { id: 15, name: 'Boothang Capital One', day: 18, win: 'w3', monthly: 50.00, balance: 404.90, priority: 'Phase 1', paid: false },
-    { id: 16, name: 'Boothang Bank of America', day: 20, win: 'w3', monthly: 35.00, balance: 707.64, priority: 'Phase 1', paid: false },
-    { id: 17, name: 'Amazon Apple Care', day: 21, win: 'w3', monthly: 3.24, balance: 0, priority: 'Bill', paid: false },
-    { id: 18, name: 'Self credit card', day: 22, win: 'w3', monthly: 282.00, balance: 2677.12, priority: 'Phase 1', paid: false },
-    { id: 19, name: 'Cricut', day: 23, win: 'w4', monthly: 10.81, balance: 0, priority: 'Bill', paid: false },
-    { id: 20, name: 'Water', day: 24, win: 'w4', monthly: 65.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 21, name: 'Gas (Utility)', day: 24, win: 'w4', monthly: 16.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 22, name: 'Progressive Leasing (gay)', day: 24, win: 'w4', monthly: 0.00, balance: 1100.00, priority: 'Can Wait', paid: false },
-    { id: 23, name: 'Phone bill mine', day: 25, win: 'w4', monthly: 60.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 24, name: 'Walmart+', day: 27, win: 'w4', monthly: 14.02, balance: 0, priority: 'Bill', paid: false },
-    { id: 25, name: 'Gas (Fuel)', day: 27, win: 'w4', monthly: 160.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 26, name: 'Spotify', day: 27, win: 'w4', monthly: 18.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 27, name: "Sam's Club credit card", day: 28, win: 'w4', monthly: 40.00, balance: 579.04, priority: 'Phase 1', paid: false },
-    { id: 28, name: 'Haircut', day: 28, win: 'w4', monthly: 60.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 29, name: 'CAPITAL ONE 3000', day: 29, win: 'w4', monthly: 100.00, balance: 1787.95, priority: 'Phase 1', paid: false },
-    { id: 30, name: 'Food (Monthly Budget)', day: 30, win: 'w4', monthly: 400.00, balance: 0, priority: 'Bill', paid: false },
-    { id: 31, name: 'Mari (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 170.00, priority: 'Phase 1', paid: false },
-    { id: 32, name: 'Sister (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 1420.00, priority: 'Phase 1', paid: false },
-    { id: 33, name: 'Adrian (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 1300.00, priority: 'Can Wait', paid: false }
+    { id: 1, name: 'Netflix', day: 2, win: 'w1', monthly: 21.64, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 2, name: 'Insurance boothang', day: 3, win: 'w1', monthly: 141.45, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 3, name: 'iCloud', day: 5, win: 'w1', monthly: 9.99, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 4, name: 'Light', day: 8, win: 'w1', monthly: 189.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 5, name: 'Rent', day: 9, win: 'w2', monthly: 165.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 6, name: 'Texas health', day: 10, win: 'w2', monthly: 25.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 7, name: 'YouTube', day: 11, win: 'w2', monthly: 16.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 8, name: 'Phone bill', day: 14, win: 'w2', monthly: 40.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 9, name: 'Car payment', day: 15, win: 'w2', monthly: 349.66, balance: 6715.93, initialBalance: 6715.93, priority: 'Phase 2', paid: false },
+    { id: 10, name: 'Car insurance', day: 15, win: 'w2', monthly: 40.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 11, name: 'Car warranty', day: 16, win: 'w3', monthly: 207.63, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 12, name: 'Crunchyroll', day: 16, win: 'w3', monthly: 8.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 13, name: 'Apple care', day: 17, win: 'w3', monthly: 10.81, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 14, name: 'Progressive Leasing (mine)', day: 18, win: 'w3', monthly: 0.00, balance: 1100.00, initialBalance: 1100.00, priority: 'Can Wait', paid: false },
+    { id: 15, name: 'Boothang Capital One', day: 18, win: 'w3', monthly: 50.00, balance: 404.90, initialBalance: 404.90, priority: 'Phase 1', paid: false },
+    { id: 16, name: 'Boothang Bank of America', day: 20, win: 'w3', monthly: 35.00, balance: 707.64, initialBalance: 707.64, priority: 'Phase 1', paid: false },
+    { id: 17, name: 'Amazon Apple Care', day: 21, win: 'w3', monthly: 3.24, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 18, name: 'Self credit card', day: 22, win: 'w3', monthly: 282.00, balance: 2677.12, initialBalance: 2677.12, priority: 'Phase 1', paid: false },
+    { id: 19, name: 'Cricut', day: 23, win: 'w4', monthly: 10.81, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 20, name: 'Water', day: 24, win: 'w4', monthly: 65.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 21, name: 'Gas (Utility)', day: 24, win: 'w4', monthly: 16.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 22, name: 'Progressive Leasing (gay)', day: 24, win: 'w4', monthly: 0.00, balance: 1100.00, initialBalance: 1100.00, priority: 'Can Wait', paid: false },
+    { id: 23, name: 'Phone bill mine', day: 25, win: 'w4', monthly: 60.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 24, name: 'Walmart+', day: 27, win: 'w4', monthly: 14.02, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 25, name: 'Gas (Fuel)', day: 27, win: 'w4', monthly: 160.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 26, name: 'Spotify', day: 27, win: 'w4', monthly: 18.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 27, name: "Sam's Club credit card", day: 28, win: 'w4', monthly: 40.00, balance: 579.04, initialBalance: 579.04, priority: 'Phase 1', paid: false },
+    { id: 28, name: 'Haircut', day: 28, win: 'w4', monthly: 60.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 29, name: 'CAPITAL ONE 3000', day: 29, win: 'w4', monthly: 100.00, balance: 1787.95, initialBalance: 1787.95, priority: 'Phase 1', paid: false },
+    { id: 30, name: 'Food (Monthly Budget)', day: 30, win: 'w4', monthly: 400.00, balance: 0, initialBalance: 0, priority: 'Bill', paid: false },
+    { id: 31, name: 'Mari (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 170.00, initialBalance: 170.00, priority: 'Phase 1', paid: false },
+    { id: 32, name: 'Sister (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 1420.00, initialBalance: 1420.00, priority: 'Phase 1', paid: false },
+    { id: 33, name: 'Adrian (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 1300.00, initialBalance: 1300.00, priority: 'Can Wait', paid: false }
   ]
 };
 
 let state = JSON.parse(localStorage.getItem('finCmdShared_v1')) || structuredClone(DEFAULT_STATE);
 let currentTab = 'all';
+
+function ensureInitialBalances() {
+  state.items.forEach(i => {
+    if (i.initialBalance === undefined) {
+      i.initialBalance = INITIAL_BALANCES[i.id] !== undefined ? INITIAL_BALANCES[i.id] : i.balance;
+    }
+  });
+}
+ensureInitialBalances();
 
 function setSyncBadge(text, isWarn = false) {
   const el = document.getElementById('syncStatus');
@@ -279,6 +310,7 @@ async function pullFromCloud(forceNotify = false) {
     const remote = await res.json();
     if (remote && remote.updatedAt && remote.updatedAt > (state.updatedAt || 0)) {
       state = remote;
+      ensureInitialBalances();
       localStorage.setItem('finCmdShared_v1', JSON.stringify(state));
       renderAll();
     } else if (!remote && state.updatedAt === 0) {
@@ -290,7 +322,6 @@ async function pullFromCloud(forceNotify = false) {
     setSyncBadge('Enable Realtime DB in Firebase Console', true);
   }
 }
-
 function unlockApp() {
   const entered = document.getElementById('pinInput').value.trim();
   if (entered === SHARED_PIN) {
@@ -314,13 +345,95 @@ function updateKPIs() {
   const totDebt = state.items.reduce((s, i) => s + i.balance, 0);
   const activeMonthly = state.items.filter(i => i.priority === 'Bill' || i.balance > 0).reduce((s, i) => s + i.monthly, 0);
   const paidMonthly = state.items.filter(i => i.paid && (i.priority === 'Bill' || i.balance > 0)).reduce((s, i) => s + i.monthly, 0);
+  const leftMonthly = Math.max(0, activeMonthly - paidMonthly);
+  const billsPct = activeMonthly > 0 ? Math.min(100, (paidMonthly / activeMonthly) * 100) : 0;
   const totWealth = state.goals.filter(g => g.id !== 'taxbuf').reduce((s, g) => s + g.current, 0);
 
   document.getElementById('kpiPriorityDebt').textContent = fmt(p1Debt);
   document.getElementById('kpiTotalDebt').textContent = fmt(totDebt);
   document.getElementById('kpiMonthlyBills').textContent = fmt(activeMonthly);
-  document.getElementById('kpiBillsPaidStatus').textContent = `${fmt(paidMonthly)} checked off this month`;
+  document.getElementById('billsProgressFill').style.width = `${billsPct}%`;
+  document.getElementById('kpiBillsPaidAmt').textContent = `Paid: ${fmt(paidMonthly)}`;
+  document.getElementById('kpiBillsLeftAmt').textContent = `Left: ${fmt(leftMonthly)}`;
   document.getElementById('kpiTotalWealth').textContent = fmt(totWealth);
+}
+
+function renderPhaseSliders() {
+  const phases = [
+    { key: 'Phase 1', title: 'Phase 1: Active Cards, Mari & Sister', color: '#10b981' },
+    { key: 'Phase 2', title: 'Phase 2: Auto Loan Payoff', color: '#3b82f6' },
+    { key: 'Can Wait', title: 'Deferred: Adrian & Leasing', color: '#f59e0b' }
+  ];
+  const container = document.getElementById('phaseSlidersContainer');
+  container.innerHTML = phases.map(p => {
+    const group = state.items.filter(i => i.priority === p.key);
+    const startTotal = group.reduce((s, i) => s + (i.initialBalance || i.balance), 0);
+    const leftTotal = group.reduce((s, i) => s + i.balance, 0);
+    const paidTotal = Math.max(0, startTotal - leftTotal);
+    const pct = startTotal > 0 ? Math.min(100, (paidTotal / startTotal) * 100) : 100;
+    return `
+      <div class="goal-card">
+        <div class="goal-header">
+          <span class="goal-name">${p.title}</span>
+          <span class="goal-pct" style="color:${p.color}">${pct.toFixed(1)}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${pct}%;background:${p.color};"></div>
+        </div>
+        <div class="slider-meta">
+          <span style="color:var(--green);font-weight:700;">Paid: ${fmt(paidTotal)}</span>
+          <span style="color:var(--amber);font-weight:700;">Left: ${fmt(leftTotal)}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderDebtSliders() {
+  const debts = state.items.filter(i => (i.initialBalance || 0) > 0 || i.balance > 0);
+  const order = { 'Phase 1': 1, 'Phase 2': 2, 'Can Wait': 3 };
+  debts.sort((a, b) => (order[a.priority] || 9) - (order[b.priority] || 9));
+
+  const container = document.getElementById('debtSlidersContainer');
+  container.innerHTML = debts.map(item => {
+    const start = item.initialBalance || item.balance;
+    const paid = Math.max(0, start - item.balance);
+    const pct = start > 0 ? Math.min(100, (paid / start) * 100) : 100;
+    const barColor = item.balance === 0 ? '#10b981' : (item.priority === 'Phase 1' ? '#3b82f6' : (item.priority === 'Phase 2' ? '#8b5cf6' : '#f59e0b'));
+    return `
+      <div class="goal-card">
+        <div class="goal-header">
+          <span class="goal-name">${item.name}</span>
+          <span class="goal-pct" style="color:${barColor}">${item.balance === 0 ? 'PAID OFF' : pct.toFixed(0) + '%'}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${pct}%;background:${barColor};"></div>
+        </div>
+        <div class="slider-meta">
+          <span style="color:var(--green);font-weight:700;">Paid: ${fmt(paid)}</span>
+          <span style="color:var(--amber);font-weight:700;">Left: ${fmt(item.balance)}</span>
+        </div>
+        ${item.balance > 0 ? `
+        <div class="goal-controls">
+          <input type="number" id="debtPay_${item.id}" placeholder="Pay $ amount..." step="10" />
+          <button class="primary" onclick="payDebtCard(${item.id})">+ Pay</button>
+        </div>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function payDebtCard(id) {
+  const input = document.getElementById(`debtPay_${id}`);
+  const val = parseFloat(input.value);
+  const item = state.items.find(i => i.id === id);
+  if (item && !isNaN(val) && val > 0) {
+    item.balance = Math.max(0, Number((item.balance - val).toFixed(2)));
+    if (item.balance === 0) item.paid = true;
+    input.value = '';
+    saveState();
+    renderAll();
+  }
 }
 
 function renderGoals() {
@@ -344,7 +457,7 @@ function renderGoals() {
           <button class="primary" onclick="addGoalAmount(${idx})">+ Add</button>
         </div>
       </div>
-      `;
+    `;
   }).join('');
 }
 
@@ -390,6 +503,31 @@ function renderRouter() {
     splits = [
       { title: '1. Bills & Auto-Pay Checking', desc: 'Covers all monthly bills & debt minimums', amt: billsWeekly, cls: '' },
       { title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
+      { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
+      { title: '4. Priority Debt Snowball Attack', desc: 'Mari -> Boothang CapOne -> Sams -> BofA -> Sister -> CapOne 3000 -> Self', amt: remaining, cls: 'green-border' }
+    ];
+  } else if (state.phase === 'phase2') {
+    const carDebt = remaining * 0.70;
+    const reserve = remaining * 0.30;
+    currentWeeklyGoalAllocations.reserve = reserve;
+    splits = [
+      { title: '1. Bills & Auto-Pay Checking', desc: 'Reduced after Phase 1 cards paid off', amt: billsWeekly, cls: '' },
+      { title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
+      { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
+      { title: '4. Car Loan ($6,716) + Deferred Payoff', desc: 'Pair with ~$4,800 tax refund', amt: carDebt, cls: 'green-border' },
+      { title: '5. Emergency & House Tax Vault', desc: 'Builds $5,000 starter buffer', amt: reserve, cls: 'purple-border' }
+    ];
+  } else {
+    const mustang = remaining * 0.52;
+    const spacex = remaining * 0.36;
+    const reserve = remaining * 0.12;
+    currentWeeklyGoalAllocations.mustang = mustang;
+    currentWeeklyGoalAllocations.spacex = spacex;
+    currentWeeklyGoalAllocations.reserve = reserve;
+    splits = [
+      { title: '1. Bills & Auto-Pay Checking', desc: '100% debt-free baseline ($1,682/mo total)', amt: billsWeekly, cls: '' },
+      { title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
+      { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
       { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
       { title: '4. Priority Debt Snowball Attack', desc: 'Mari -> Boothang CapOne -> Sams -> BofA -> Sister -> CapOne 3000 -> Self', amt: remaining, cls: 'green-border' }
     ];
@@ -489,8 +627,7 @@ function togglePaid(id) {
   if (item) {
     item.paid = !item.paid;
     saveState();
-    renderTable();
-    updateKPIs();
+    renderAll();
   }
 }
 
@@ -503,16 +640,14 @@ function logDebtPayment(id) {
     item.balance = Math.max(0, Number((item.balance - amt).toFixed(2)));
     if (item.balance === 0) item.paid = true;
     saveState();
-    renderTable();
-    updateKPIs();
+    renderAll();
   }
 }
 
 function resetMonthlyChecks() {
   state.items.forEach(i => { if (i.priority === 'Bill' || i.balance > 0) i.paid = false; });
   saveState();
-  renderTable();
-  updateKPIs();
+  renderAll();
 }
 
 function exportData() {
@@ -532,6 +667,8 @@ function resetAllData() {
 }
 
 function renderAll() {
+  renderPhaseSliders();
+  renderDebtSliders();
   renderGoals();
   renderRouter();
   renderTable();
@@ -548,7 +685,5 @@ if (sessionStorage.getItem('unlocked_cmd') === '1') {
 </script>
 </body>
 </html>
-           
-
 
 
