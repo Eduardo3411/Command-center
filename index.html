@@ -210,7 +210,7 @@ input[type="checkbox"]{width:17px;height:17px;accent-color:var(--green);cursor:p
     </div>
   </div>
 </div>
-                    <script>
+<script>
 const SHARED_PIN = "2026";
 const FIREBASE_URL = "https://bills-financial-database-default-rtdb.firebaseio.com";
 const DB_ENDPOINT = `${FIREBASE_URL}/shared_budget_${SHARED_PIN}.json`;
@@ -282,6 +282,7 @@ ensureInitialBalances();
 
 function setSyncBadge(text, isWarn = false) {
   const el = document.getElementById('syncStatus');
+  if (!el) return;
   el.textContent = text;
   el.className = isWarn ? 'sync-badge warn' : 'sync-badge';
 }
@@ -527,8 +528,7 @@ function renderRouter() {
     splits = [
       { title: '1. Bills & Auto-Pay Checking', desc: '100% debt-free baseline ($1,682/mo total)', amt: billsWeekly, cls: '' },
       { title: '2. Weekly Food & Spending Card', desc: '$400/mo food & pocket cash', amt: foodPocket, cls: '' },
-      { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
-      { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
+            { title: '3. 2-Job Federal Tax Buffer Vault', desc: 'Protects against combined tax bracket', amt: taxBuffer, cls: 'amber-border' },
       { title: '4. Priority Debt Snowball Attack', desc: 'Mari -> Boothang CapOne -> Sams -> BofA -> Sister -> CapOne 3000 -> Self', amt: remaining, cls: 'green-border' }
     ];
   } else if (state.phase === 'phase2') {
@@ -581,7 +581,6 @@ function applyRouterToGoals() {
   updateKPIs();
   alert('Wednesday goal contributions added & synced!');
 }
-
 function setTab(tab, el) {
   currentTab = tab;
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -686,4 +685,4 @@ if (sessionStorage.getItem('unlocked_cmd') === '1') {
 </body>
 </html>
 
-
+                
