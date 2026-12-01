@@ -1,247 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026–2028 Shared Financial Command Center</title>
-  <style>
-    :root {
-      --bg: #0b0f17;
-      --panel: #131a27;
-      --panel-alt: #1a2334;
-      --border: #263248;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #10b981;
-      --green-dim: rgba(16, 185, 129, 0.15);
-      --blue: #3b82f6;
-      --blue-dim: rgba(59, 130, 246, 0.15);
-      --amber: #f59e0b;
-      --amber-dim: rgba(245, 158, 11, 0.15);
-      --red: #ef4444;
-      --purple: #8b5cf6;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      padding: 16px;
-      max-width: 1280px;
-      margin: 0 auto;
-    }
-
-    /* PIN Lock Screen */
-    #lockScreen {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      padding: 20px;
-    }
-    .lock-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px;
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-    }
-    .lock-box h2 { margin-bottom: 8px; font-size: 1.25rem; }
-    .lock-box p { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
-    .lock-box input {
-      width: 100%;
-      padding: 12px;
-      font-size: 1.2rem;
-      text-align: center;
-      letter-spacing: 0.3em;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      margin-bottom: 12px;
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
-    }
-    h1 { font-size: 1.45rem; font-weight: 700; }
-    .subtitle { color: var(--muted); font-size: 0.88rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .sync-badge {
-      font-size: 0.75rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--green-dim);
-      color: var(--green);
-      font-weight: 700;
-    }
-    .sync-badge.warn { background: var(--amber-dim); color: var(--amber); }
-    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    button {
-      background: var(--panel-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { border-color: var(--blue); background: #212d42; }
-    button.primary { background: var(--green); color: #052e16; border-color: var(--green); }
-    button.danger { color: var(--red); border-color: rgba(239,68,68,0.4); }
-
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-    .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
-    .kpi-value { font-size: 1.65rem; font-weight: 800; margin: 4px 0; }
-    .kpi-sub { font-size: 0.82rem; color: var(--muted); }
-    .green { color: var(--green); }
-    .blue { color: var(--blue); }
-    .amber { color: var(--amber); }
-
-    .section-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .goals-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .goal-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .goal-header { display: flex; justify-content: space-between; align-items: baseline; }
-    .goal-name { font-weight: 700; font-size: 1rem; }
-    .goal-pct { font-weight: 700; font-size: 0.9rem; }
-    .progress-bar {
-      width: 100%;
-      height: 12px;
-      background: var(--panel-alt);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid var(--border);
-    }
-    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
-    .goal-controls { display: flex; gap: 6px; margin-top: 4px; }
-    .goal-controls input {
-      width: 100%;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 0.88rem;
-    }
-
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.2fr;
-      gap: 18px;
-      margin-bottom: 24px;
-    }
-    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
-
-    .router-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .input-group label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    .input-group input, .input-group select {
-      width: 100%;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-    }
-    .split-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 12px;
-      background: var(--panel-alt);
-      border-radius: 8px;
-      margin-bottom: 8px;
-      border-left: 4px solid var(--blue);
-    }
-    .split-row.green-border { border-left-color: var(--green); }
-    .split-row.amber-border { border-left-color: var(--amber); }
-    .split-row.purple-border { border-left-color: var(--purple); }
-    .split-title { font-weight: 600; font-size: 0.9rem; }
-    .split-desc { font-size: 0.76rem; color: var(--muted); }
-    .split-amt { font-weight: 800; font-size: 1.05rem; }
-
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-    .tab {
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-    .table-wrap { overflow-x: auto; max-height: 520px; overflow-y: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
-    .badge-now { background: var(--green-dim); color: var(--green); }
-    .badge-phase2 { background: var(--blue-dim); color: var(--blue); }
-    .badge-wait { background: var(--amber-dim); color: var(--amber); }
-    .badge-paid { background: rgba(148,163,184,0.2); color: var(--muted); text-decoration: line-through; }
-    .pay-btn { padding: 4px 8px; font-size: 0.76rem; }
-    input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--green); cursor: pointer; }
-  </style>
-</head>
-<body>
-
-  <!-- SHARED PIN LOCK -->
-  <div id="lockScreen">
-    <div class="lock-box">
-      <h2>Private Command Center</h2>
-      <p>Enter your shared family PIN to unlock live budget & goal tracking.</p>
-      <input type="password" id="pinInput" placeholder="••••" maxlength="12" onkeydown="if(event.key==='Enter') unlockApp()" />
-      <button class="primary" style="width:100%;" onclick="unlockApp()">Unlock Dashboard</button>
       <div id="pinError" style="color:var(--red); font-size:0.82rem; margin-top:8px;"></div>
     </div>
   </div>
@@ -283,3 +39,136 @@
         <div class="kpi-label">Total Wealth Built (Goals)</div>
         <div class="kpi-value" style="color:var(--purple)" id="kpiTotalWealth">$0.00</div>
         <div class="kpi-sub">Mustang + SpaceX + Emergency Reserve</div>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>2026–2028 Wealth & Build Goal Trackers</span>
+      <span class="subtitle">Updates live for everyone with access</span>
+    </div>
+    <div class="goals-grid" id="goalsContainer"></div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="section-title">
+          <span>Wednesday Paycheck Router</span>
+          <span class="subtitle">Auto-Split Calculator</span>
+        </div>
+        <div class="router-inputs">
+          <div class="input-group">
+            <label>PPG Wednesday Net ($)</label>
+            <input type="number" id="ppgNetInput" step="0.01" value="838.00" oninput="onRouterChange()" />
+          </div>
+          <div class="input-group">
+            <label>2nd Job Weekly Net ($)</label>
+            <input type="number" id="job2NetInput" step="0.01" value="764.00" oninput="onRouterChange()" />
+          </div>
+          <div class="input-group">
+            <label>Current Roadmap Phase</label>
+            <select id="phaseSelect" onchange="onRouterChange()">
+              <option value="phase1">Phase 1: Wipe Out Priority Debt (Now–Feb 2027)</option>
+              <option value="phase2">Phase 2: Car Payoff & Buffer (Feb–Apr 2027)</option>
+              <option value="phase3">Phase 3: Mustang + SpaceX Sprint (May 2027–Nov 2028)</option>
+            </select>
+          </div>
+          <div class="input-group">
+            <label>Combined Weekly Net</label>
+            <input type="text" id="combinedWeeklyDisplay" readonly style="color:var(--green); background:#0f172a;" />
+          </div>
+        </div>
+        <div id="routerSplits"></div>
+        <button class="primary" style="width:100%; margin-top:10px;" onclick="applyRouterToGoals()">
+          + Apply This Week's Goal Contributions to Trackers
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Bills & Debt Snowball Tracker</span>
+          <span class="subtitle" id="filteredTotalLabel"></span>
+        </div>
+        <div class="tabs">
+          <div class="tab active" onclick="setTab('all', this)">All Items (33)</div>
+          <div class="tab" onclick="setTab('debts', this)">Debts Only (11)</div>
+          <div class="tab" onclick="setTab('w1', this)">Days 2–8</div>
+          <div class="tab" onclick="setTab('w2', this)">Days 9–15</div>
+          <div class="tab" onclick="setTab('w3', this)">Days 16–22</div>
+          <div class="tab" onclick="setTab('w4', this)">Days 23–29</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Paid</th>
+                <th>Item</th>
+                <th>Due</th>
+                <th>Monthly</th>
+                <th>Balance</th>
+                <th>Priority</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SHARED_PIN = "2026";
+    const FIREBASE_URL = "https://firebaseio.com";
+    const DB_ENDPOINT = `${FIREBASE_URL}/shared_budget_${SHARED_PIN}.json`;
+
+    const DEFAULT_STATE = {
+      updatedAt: 0,
+      ppgNet: 838.00,
+      job2Net: 764.00,
+      phase: 'phase1',
+      goals: [
+        { id: 'mustang', name: '1965 Mustang Build Fund', current: 0, target: 40000, color: '#3b82f6' },
+        { id: 'spacex', name: 'SpaceX (SPCX) & Index Brokerage', current: 0, target: 48000, color: '#8b5cf6' },
+        { id: 'reserve', name: 'Emergency & House Tax Vault', current: 0, target: 15000, color: '#10b981' },
+        { id: 'taxbuf', name: '2-Job Federal Tax Buffer', current: 0, target: 3500, color: '#f59e0b' }
+      ],
+      items: [
+        { id: 1, name: 'Netflix', day: 2, win: 'w1', monthly: 21.64, balance: 0, priority: 'Bill', paid: false },
+        { id: 2, name: 'Insurance boothang', day: 3, win: 'w1', monthly: 141.45, balance: 0, priority: 'Bill', paid: false },
+        { id: 3, name: 'iCloud', day: 5, win: 'w1', monthly: 9.99, balance: 0, priority: 'Bill', paid: false },
+        { id: 4, name: 'Light', day: 8, win: 'w1', monthly: 189.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 5, name: 'Rent', day: 9, win: 'w2', monthly: 165.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 6, name: 'Texas health', day: 10, win: 'w2', monthly: 25.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 7, name: 'YouTube', day: 11, win: 'w2', monthly: 16.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 8, name: 'Phone bill', day: 14, win: 'w2', monthly: 40.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 9, name: 'Car payment', day: 15, win: 'w2', monthly: 349.66, balance: 6715.93, priority: 'Phase 2', paid: false },
+        { id: 10, name: 'Car insurance', day: 15, win: 'w2', monthly: 40.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 11, name: 'Car warranty', day: 16, win: 'w3', monthly: 207.63, balance: 0, priority: 'Bill', paid: false },
+        { id: 12, name: 'Crunchyroll', day: 16, win: 'w3', monthly: 8.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 13, name: 'Apple care', day: 17, win: 'w3', monthly: 10.81, balance: 0, priority: 'Bill', paid: false },
+        { id: 14, name: 'Progressive Leasing (mine)', day: 18, win: 'w3', monthly: 0.00, balance: 1100.00, priority: 'Can Wait', paid: false },
+        { id: 15, name: 'Boothang Capital One', day: 18, win: 'w3', monthly: 50.00, balance: 404.90, priority: 'Phase 1', paid: false },
+        { id: 16, name: 'Boothang Bank of America', day: 20, win: 'w3', monthly: 35.00, balance: 707.64, priority: 'Phase 1', paid: false },
+        { id: 17, name: 'Amazon Apple Care', day: 21, win: 'w3', monthly: 3.24, balance: 0, priority: 'Bill', paid: false },
+        { id: 18, name: 'Self credit card', day: 22, win: 'w3', monthly: 282.00, balance: 2677.12, priority: 'Phase 1', paid: false },
+        { id: 19, name: 'Cricut', day: 23, win: 'w4', monthly: 10.81, balance: 0, priority: 'Bill', paid: false },
+        { id: 20, name: 'Water', day: 24, win: 'w4', monthly: 65.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 21, name: 'Gas (Utility)', day: 24, win: 'w4', monthly: 16.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 22, name: 'Progressive Leasing (gay)', day: 24, win: 'w4', monthly: 0.00, balance: 1100.00, priority: 'Can Wait', paid: false },
+        { id: 23, name: 'Phone bill mine', day: 25, win: 'w4', monthly: 60.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 24, name: 'Walmart+', day: 27, win: 'w4', monthly: 14.02, balance: 0, priority: 'Bill', paid: false },
+        { id: 25, name: 'Gas (Fuel)', day: 27, win: 'w4', monthly: 160.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 26, name: 'Spotify', day: 27, win: 'w4', monthly: 18.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 27, name: "Sam's Club credit card", day: 28, win: 'w4', monthly: 40.00, balance: 579.04, priority: 'Phase 1', paid: false },
+        { id: 28, name: 'Haircut', day: 28, win: 'w4', monthly: 60.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 29, name: 'CAPITAL ONE 3000', day: 29, win: 'w4', monthly: 100.00, balance: 1787.95, priority: 'Phase 1', paid: false },
+        { id: 30, name: 'Food (Monthly Budget)', day: 30, win: 'w4', monthly: 400.00, balance: 0, priority: 'Bill', paid: false },
+        { id: 31, name: 'Mari (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 170.00, priority: 'Phase 1', paid: false },
+        { id: 32, name: 'Sister (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 1420.00, priority: 'Phase 1', paid: false },
+        { id: 33, name: 'Adrian (Personal)', day: 30, win: 'w4', monthly: 0.00, balance: 1300.00, priority: 'Can Wait', paid: false }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('finCmdShared_v1')) || structuredClone(DEFAULT_STATE);
+    let currentTab = 'all';
+
+    function setSyncBadge(text, isWarn = false) {
